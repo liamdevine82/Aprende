@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APRENDE</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#060608;color:#d4c9b8;font-family:Georgia,serif;min-height:100vh}
+
+/* Every page div is visible by default, JS hides all but active on load */
+.page{padding:24px 16px;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+
+:root{--red:#e63946;--orange:#ff6b35;--card:#0d0d11;--border:#1e1e2a;--light:#f0e8d5;--muted:#4a4560;--fairy:#4fc3f7;--green:#4caf50}
+@keyframes flicker{0%,18%,20%,52%,54%,100%{opacity:1}19%,53%{opacity:.15}}
+@keyframes glow{0%,100%{text-shadow:0 0 10px var(--red),0 0 30px rgba(230,57,70,.3)}50%{text-shadow:0 0 22px var(--red),0 0 55px rgba(230,57,70,.6)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.08}}
+
+.logo{font-family:'Palatino Linotype',Palatino,serif;font-size:clamp(3rem,12vw,6rem);font-weight:900;color:var(--light);letter-spacing:10px;text-transform:uppercase;animation:flicker 5s infinite,glow 4s ease-in-out infinite;text-align:center}
+.tagline{font-family:'Courier New',monospace;font-size:.7rem;letter-spacing:4px;color:var(--red);text-transform:uppercase;text-align:center}
+.divider{width:100%;max-width:520px;height:2px;background:linear-gradient(90deg,transparent,var(--red),var(--orange),var(--red),transparent);box-shadow:0 0 14px var(--red)}
+.fairy-row{display:flex;align-items:flex-end;max-width:520px;width:100%}
+.bulb{display:flex;flex-direction:column;align-items:center;flex:1}
+.bulb-wire{width:1px;background:var(--muted);height:9px}
+.bulb-globe{width:11px;height:13px;border-radius:50% 50% 40% 40%;margin-bottom:3px}
+
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:520px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:600px}
+
+/* ALL clickable things are <a> tags - universal Safari support */
+a.card{display:block;background:var(--card);border:1px solid var(--border);border-radius:3px;padding:22px 14px;text-align:center;text-decoration:none;color:inherit;-webkit-tap-highlight-color:rgba(230,57,70,.3)}
+a.card:hover{border-color:var(--red)}
+a.ans{display:block;background:var(--card);border:1px solid var(--border);border-radius:3px;padding:13px 11px;text-align:center;text-decoration:none;color:inherit;font-size:.9rem;-webkit-tap-highlight-color:rgba(255,107,53,.3)}
+a.ans:hover{border-color:var(--orange)}
+a.ans.correct{background:rgba(76,175,80,.15);border-color:var(--green);color:var(--green);pointer-events:none}
+a.ans.wrong{background:rgba(230,57,70,.12);border-color:var(--red);color:var(--red);pointer-events:none}
+a.ans.reveal{border-color:var(--green);color:var(--green);pointer-events:none}
+a.ans.dead{pointer-events:none;opacity:.7}
+
+a.reflink{display:flex;align-items:center;gap:14px;max-width:520px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:3px;padding:16px 20px;text-decoration:none;color:inherit;-webkit-tap-highlight-color:rgba(79,195,247,.3)}
+a.btn{display:inline-block;border:1px solid var(--border);border-radius:3px;padding:8px 18px;color:var(--muted);font-family:'Courier New',monospace;font-size:.75rem;letter-spacing:2px;text-decoration:none;-webkit-tap-highlight-color:rgba(230,57,70,.3)}
+a.btn:hover{border-color:var(--red);color:var(--red)}
+a.nextbtn{display:none;border:1px solid var(--red);border-radius:3px;padding:12px 32px;color:var(--red);font-family:'Palatino Linotype',Palatino,serif;font-size:1rem;letter-spacing:4px;text-transform:uppercase;text-decoration:none;align-self:center;-webkit-tap-highlight-color:rgba(230,57,70,.4)}
+a.nextbtn.show{display:block}
+
+.micon{font-size:2rem;display:block;margin-bottom:8px}
+.mname{font-family:'Palatino Linotype',Palatino,serif;font-size:1rem;color:var(--light);letter-spacing:3px;text-transform:uppercase}
+.mdesc{font-family:'Courier New',monospace;font-size:.63rem;color:var(--muted);margin-top:4px;letter-spacing:2px}
+
+.quiz-wrap{max-width:600px;width:100%;display:flex;flex-direction:column;gap:14px}
+.qheader{display:flex;justify-content:space-between;align-items:center}
+.qtitle{font-family:'Palatino Linotype',Palatino,serif;font-size:1.2rem;color:var(--light);letter-spacing:4px;text-transform:uppercase}
+.prog{width:100%;height:5px;background:var(--border);border-radius:2px;overflow:hidden}
+.progfill{height:100%;background:linear-gradient(90deg,var(--red),var(--orange));transition:width .4s}
+.qcard{background:var(--card);border:1px solid var(--border);border-radius:3px;padding:24px 20px;text-align:center;position:relative;overflow:hidden}
+.qcard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),var(--orange),transparent)}
+.qtag{display:inline-block;font-family:'Courier New',monospace;font-size:.63rem;letter-spacing:3px;color:var(--red);border:1px solid rgba(230,57,70,.5);padding:3px 12px;margin-bottom:14px}
+.qtext{font-size:clamp(1rem,3vw,1.4rem);color:var(--light);line-height:1.5}
+.qhint{font-family:'Courier New',monospace;font-size:.77rem;color:var(--muted);margin-top:8px}
+.fb{display:none;padding:11px 16px;border-radius:3px;font-family:'Courier New',monospace;font-size:.8rem;text-align:center}
+.fb.ok{display:block;background:rgba(76,175,80,.1);border:1px solid var(--green);color:var(--green)}
+.fb.no{display:block;background:rgba(230,57,70,.1);border:1px solid var(--red);color:var(--red)}
+
+/* Reference styles */
+.ref-wrap{max-width:620px;width:100%;display:flex;flex-direction:column;gap:14px}
+.reftitle{font-family:'Palatino Linotype',Palatino,serif;font-size:1.9rem;color:var(--light);letter-spacing:5px;text-align:center;text-transform:uppercase}
+.rsec{background:var(--card);border:1px solid var(--border);border-radius:3px;padding:18px;position:relative}
+.rsec::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.rsec h3{font-family:'Palatino Linotype',Palatino,serif;font-size:1rem;color:var(--red);margin-bottom:12px;letter-spacing:3px;text-transform:uppercase}
+.rtbl{width:100%;border-collapse:collapse}
+.rtbl td{padding:6px 10px;font-size:.88rem;border-bottom:1px solid var(--border)}
+.rtbl td:first-child{color:var(--muted);font-family:'Courier New',monospace;font-size:.78rem}
+.rtbl td:last-child{color:var(--light)}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.vi{background:#13131a;border:1px solid var(--border);border-radius:2px;padding:7px 11px}
+.sp{color:var(--fairy);font-size:.92rem}
+.en{font-family:'Courier New',monospace;font-size:.68rem;color:var(--muted);margin-top:2px}
+.cdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle;border:1px solid rgba(255,255,255,.15)}
+.eg{margin-top:10px;font-family:'Courier New',monospace;font-size:.76rem;color:var(--muted);border-left:2px solid var(--red);padding-left:9px;line-height:1.8}
+.eg span{color:var(--light)}
+
+.done-card{background:var(--card);border:1px solid var(--green);border-radius:3px;padding:32px;text-align:center;width:100%;max-width:520px}
+.scoretext{font-family:'Courier New',monospace;font-size:1rem;color:var(--fairy);margin-top:14px;letter-spacing:2px}
+</style>
+</head>
+<body>
+
+<!-- PAGE: HOME -->
+<div id="p-home" class="page">
+  <div class="divider"></div>
+  <div>
+    <div class="logo">APRENDE</div>
+    <div class="tagline">// transmitting from the upside down // español //</div>
+  </div>
+  <div class="fairy-row" id="fairy"></div>
+  <div class="grid4">
+    <a href="#" class="card" data-quiz="tener"><span class="micon">🔦</span><div class="mname">Tener</div><div class="mdesc">VERB CONJUGATION</div></a>
+    <a href="#" class="card" data-quiz="eyes"><span class="micon">👁️</span><div class="mname">Eye Colour</div><div class="mdesc">LOS OJOS</div></a>
+    <a href="#" class="card" data-quiz="hair"><span class="micon">🌿</span><div class="mname">Hair</div><div class="mdesc">EL PELO</div></a>
+    <a href="#" class="card" data-quiz="mixed"><span class="micon">🕸️</span><div class="mname">The Void</div><div class="mdesc">ALL TOPICS MIXED</div></a>
+  </div>
+  <a href="#" class="reflink" id="goto-ref">
+    <span style="font-size:1.8rem">💡</span>
+    <div><div style="font-family:'Palatino Linotype',Palatino,serif;font-size:.95rem;color:var(--fairy);letter-spacing:2px">Study Notes</div><div style="font-family:'Courier New',monospace;font-size:.63rem;color:var(--muted);margin-top:3px">REVIEW VOCABULARY BEFORE THE QUIZ</div></div>
+  </a>
+  <div class="divider"></div>
+</div>
+
+<!-- PAGE: REFERENCE -->
+<div id="p-ref" class="page" style="display:none;justify-content:flex-start;padding-top:32px">
+  <div class="ref-wrap">
+    <div class="reftitle">// Study Notes //</div>
+    <div class="rsec">
+      <h3>// Tener — To Have</h3>
+      <table class="rtbl">
+        <tr><td>yo</td><td>tengo</td></tr>
+        <tr><td>tú</td><td>tienes</td></tr>
+        <tr><td>él / ella / usted</td><td>tiene</td></tr>
+        <tr><td>nosotros</td><td>tenemos</td></tr>
+        <tr><td>vosotros</td><td>tenéis</td></tr>
+        <tr><td>ellos / ellas / ustedes</td><td>tienen</td></tr>
+      </table>
+    </div>
+    <div class="rsec">
+      <h3>// Eye Colours — Los Ojos</h3>
+      <div class="vgrid">
+        <div class="vi"><span class="cdot" style="background:#4169e1"></span><span class="sp">azules</span><div class="en">blue</div></div>
+        <div class="vi"><span class="cdot" style="background:#228B22"></span><span class="sp">verdes</span><div class="en">green</div></div>
+        <div class="vi"><span class="cdot" style="background:#8B4513"></span><span class="sp">marrones</span><div class="en">brown</div></div>
+        <div class="vi"><span class="cdot" style="background:#888"></span><span class="sp">grises</span><div class="en">grey</div></div>
+        <div class="vi"><span class="cdot" style="background:#111;border-color:#555"></span><span class="sp">negros</span><div class="en">black</div></div>
+        <div class="vi"><span class="cdot" style="background:#d2a679"></span><span class="sp">color miel</span><div class="en">hazel</div></div>
+      </div>
+      <div class="eg">e.g. <span>Tengo los ojos azules</span> → I have blue eyes</div>
+    </div>
+    <div class="rsec">
+      <h3>// Hair — El Pelo</h3>
+      <div class="vgrid">
+        <div class="vi"><span class="sp">negro</span><div class="en">black</div></div>
+        <div class="vi"><span class="sp">castaño</span><div class="en">brown / chestnut</div></div>
+        <div class="vi"><span class="sp">rubio</span><div class="en">blonde</div></div>
+        <div class="vi"><span class="sp">pelirrojo</span><div class="en">red / ginger</div></div>
+        <div class="vi"><span class="sp">gris / canoso</span><div class="en">grey</div></div>
+        <div class="vi"><span class="sp">moreno</span><div class="en">dark</div></div>
+      </div>
+      <div style="height:8px"></div>
+      <div class="vgrid">
+        <div class="vi"><span class="sp">largo</span><div class="en">long</div></div>
+        <div class="vi"><span class="sp">corto</span><div class="en">short</div></div>
+        <div class="vi"><span class="sp">liso</span><div class="en">straight</div></div>
+        <div class="vi"><span class="sp">rizado</span><div class="en">curly</div></div>
+        <div class="vi"><span class="sp">ondulado</span><div class="en">wavy</div></div>
+      </div>
+      <div class="eg">e.g. <span>Tengo el pelo largo y rubio</span> → I have long blonde hair</div>
+    </div>
+    <a href="#" class="btn" data-goto="p-home">← Return to Base</a>
+  </div>
+</div>
+
+<!-- PAGE: QUIZ -->
+<div id="p-quiz" class="page" style="display:none">
+  <div class="quiz-wrap">
+    <div class="qheader">
+      <div class="qtitle" id="qtitle">TENER</div>
+      <a href="#" class="btn" data-goto="p-home" style="font-size:.7rem;padding:5px 12px">✕ Quit</a>
+    </div>
+    <div class="prog"><div class="progfill" id="progfill" style="width:0%"></div></div>
+    <div class="qcard">
+      <div class="qtag" id="qtag">Q 1/10</div>
+      <div class="qtext" id="qtext"></div>
+      <div class="qhint" id="qhint"></div>
+    </div>
+    <div class="grid2" id="ansgrid"></div>
+    <div class="fb" id="fb"></div>
+    <a href="#" class="nextbtn" id="nextbtn">Next Question →</a>
+  </div>
+</div>
+
+<!-- PAGE: DONE -->
+<div id="p-done" class="page" style="display:none">
+  <div class="done-card">
+    <div style="font-size:3.5rem;margin-bottom:14px" id="done-icon">🏆</div>
+    <div style="font-family:'Palatino Linotype',Palatino,serif;font-size:1.7rem;color:#f0e8d5;letter-spacing:3px" id="done-title">COMPLETE!</div>
+    <div style="font-family:'Courier New',monospace;font-size:.8rem;color:#4a4560;margin-top:10px" id="done-sub"></div>
+    <div class="scoretext" id="done-score"></div>
+  </div>
+  <a href="#" class="btn" data-goto="p-home" style="margin-top:12px">← Back to Menu</a>
+</div>
+
+<script>
+var QS = {
+  tener:{title:'🔦 TENER QUEST',tag:'TENER',icon:'🏆',sub:"Friends don't lie — ¡Bien hecho! 🇪🇸",q:[
+    {q:'How do you say <em>"I have"</em>?',h:'hint: yo ___',c:'tengo',w:['tienes','tiene','tenemos']},
+    {q:'How do you say <em>"you have"</em>? (tú)',h:'hint: tú ___',c:'tienes',w:['tengo','tenéis','tiene']},
+    {q:'How do you say <em>"he / she has"</em>?',h:'hint: él/ella ___',c:'tiene',w:['tengo','tienes','tenemos']},
+    {q:'How do you say <em>"we have"</em>?',h:'hint: nosotros ___',c:'tenemos',w:['tienen','tenéis','tiene']},
+    {q:'How do you say <em>"you all have"</em>? (vosotros)',h:'hint: vosotros ___',c:'tenéis',w:['tienes','tenemos','tienen']},
+    {q:'How do you say <em>"they have"</em>?',h:'hint: ellos/ellas ___',c:'tienen',w:['tenemos','tenéis','tiene']},
+    {q:'Translate: <em>"Tengo los ojos azules"</em>',h:'',c:'I have blue eyes',w:['I have brown eyes','She has blue eyes','He has green eyes']},
+    {q:'Translate: <em>"Ella tiene el pelo largo"</em>',h:'',c:'She has long hair',w:['She has short hair','He has long hair','I have long hair']},
+    {q:'Which pronoun goes with <em>"tienen"</em>?',h:'',c:'ellos / ellas',w:['nosotros','vosotros','yo']},
+    {q:'Which is correct for <em>"I have black hair"</em>?',h:'',c:'Tengo el pelo negro',w:['Tengo el pelo rubio','Tienes el pelo negro','Tiene el pelo negro']}
+  ]},
+  eyes:{title:'👁️ LOS OJOS',tag:'OJOS',icon:'👁️',sub:"The Demogorgon didn't get you! ¡Muy bien! 🇪🇸",q:[
+    {q:'How do you say <em>"blue eyes"</em> in Spanish?',h:'',c:'los ojos azules',w:['los ojos verdes','los ojos marrones','los ojos grises']},
+    {q:'How do you say <em>"green eyes"</em> in Spanish?',h:'',c:'los ojos verdes',w:['los ojos azules','los ojos negros','los ojos marrones']},
+    {q:'How do you say <em>"brown eyes"</em> in Spanish?',h:'',c:'los ojos marrones',w:['los ojos azules','los ojos verdes','los ojos grises']},
+    {q:'What does <em>"los ojos color miel"</em> mean?',h:'',c:'hazel eyes',w:['blue eyes','black eyes','grey eyes']},
+    {q:'Translate: <em>"Tengo los ojos marrones"</em>',h:'',c:'I have brown eyes',w:['I have blue eyes','I have green eyes','I have grey eyes']},
+    {q:'Translate: <em>"She has green eyes"</em>',h:'',c:'Ella tiene los ojos verdes',w:['Ella tiene los ojos azules','Ella tiene los ojos marrones','Ella tiene los ojos negros']},
+    {q:'How do you say <em>"grey eyes"</em> in Spanish?',h:'',c:'los ojos grises',w:['los ojos marrones','los ojos verdes','los ojos negros']},
+    {q:'Complete: <em>"Ella ___ los ojos verdes"</em>',h:'hint: ella ___',c:'tiene',w:['tengo','tienes','tenemos']}
+  ]},
+  hair:{title:'🌿 EL PELO',tag:'PELO',icon:'🌿',sub:"You survived the Upside Down! ¡Excelente! 🇪🇸",q:[
+    {q:'How do you say <em>"long hair"</em> in Spanish?',h:'',c:'el pelo largo',w:['el pelo corto','el pelo rizado','el pelo liso']},
+    {q:'How do you say <em>"curly hair"</em> in Spanish?',h:'',c:'el pelo rizado',w:['el pelo liso','el pelo ondulado','el pelo corto']},
+    {q:'How do you say <em>"blonde hair"</em> in Spanish?',h:'',c:'el pelo rubio',w:['el pelo negro','el pelo castaño','el pelo moreno']},
+    {q:'What does <em>"pelirrojo"</em> mean?',h:'',c:'red / ginger hair',w:['blonde hair','brown hair','grey hair']},
+    {q:'How do you say <em>"straight hair"</em>?',h:'',c:'el pelo liso',w:['el pelo rizado','el pelo ondulado','el pelo largo']},
+    {q:'Translate: <em>"Tengo el pelo largo y rizado"</em>',h:'',c:'I have long curly hair',w:['I have short curly hair','I have long straight hair','I have long wavy hair']},
+    {q:'How do you say <em>"wavy hair"</em>?',h:'',c:'el pelo ondulado',w:['el pelo liso','el pelo rizado','el pelo corto']},
+    {q:'Translate: <em>"He has short blonde hair"</em>',h:'',c:'Tiene el pelo corto y rubio',w:['Tiene el pelo largo y rubio','Tiene el pelo corto y negro','Tengo el pelo corto y rubio']}
+  ]},
+  mixed:{title:'🕸️ THE VOID',tag:'MIXED',icon:'👑',sub:"¡Perfecto! The Party is safe — for now 🇪🇸",q:[
+    {q:'How do you say <em>"I have"</em>? (yo ___)',h:'',c:'tengo',w:['tienes','tiene','tenemos']},
+    {q:'How do you say <em>"blue eyes"</em> in Spanish?',h:'',c:'los ojos azules',w:['los ojos verdes','los ojos marrones','los ojos grises']},
+    {q:'How do you say <em>"curly hair"</em> in Spanish?',h:'',c:'el pelo rizado',w:['el pelo liso','el pelo corto','el pelo ondulado']},
+    {q:'Translate: <em>"Ella tiene el pelo largo"</em>',h:'',c:'She has long hair',w:['She has short hair','He has long hair','I have long hair']},
+    {q:'How do you say <em>"they have"</em>? (ellos ___)',h:'',c:'tienen',w:['tenemos','tenéis','tiene']},
+    {q:'What does <em>"los ojos color miel"</em> mean?',h:'',c:'hazel eyes',w:['black eyes','blue eyes','grey eyes']},
+    {q:'How do you say <em>"we have"</em>? (nosotros ___)',h:'',c:'tenemos',w:['tienen','tenéis','tiene']},
+    {q:'How do you say <em>"blonde hair"</em>?',h:'',c:'el pelo rubio',w:['el pelo negro','el pelo castaño','el pelo moreno']},
+    {q:'Translate: <em>"Tengo los ojos azules"</em>',h:'',c:'I have blue eyes',w:['I have brown eyes','She has blue eyes','He has green eyes']},
+    {q:'Which is correct for <em>"I have black hair"</em>?',h:'',c:'Tengo el pelo negro',w:['Tengo el pelo rubio','Tienes el pelo negro','Tiene el pelo negro']}
+  ]}
+};
+
+var PRAISE=['✓ ¡Correcto! Friends don\'t lie 🔦','✓ ¡Correcto! Eleven approves ⚡','✓ ¡Correcto! Demogorgon defeated! 🏆','✓ ¡Correcto! The Party is proud 🎉','✓ ¡Correcto! Hawkins is safe 💪'];
+var quiz,qi,score,done;
+
+// Fairy lights
+(function(){
+  var c=['#e63946','#4fc3f7','#ff6b35','#ffd93d','#c77dff','#4caf50'],h='',r=document.getElementById('fairy');
+  for(var i=0;i<20;i++){var col=c[i%6],d=(i*.2).toFixed(1),dur=(1.1+(i%6)*.18).toFixed(1);h+='<div class="bulb"><div class="bulb-wire"></div><div class="bulb-globe" style="background:'+col+';box-shadow:0 0 8px '+col+';animation:blink '+dur+'s '+d+'s infinite"></div></div>';}
+  r.innerHTML=h;
+})();
+
+// Show a page
+function showPage(id){
+  var pages=['p-home','p-ref','p-quiz','p-done'];
+  for(var i=0;i<pages.length;i++) document.getElementById(pages[i]).style.display='none';
+  document.getElementById(id).style.display='flex';
+  window.scrollTo(0,0);
+}
+
+// Shuffle
+function shuffle(a){
+  var arr=a.slice();
+  for(var i=arr.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=arr[i];arr[i]=arr[j];arr[j]=t;}
+  return arr;
+}
+
+// Start quiz
+function startQuiz(name){
+  quiz=QS[name]; qi=0; score=0; done=false;
+  document.getElementById('qtitle').textContent=quiz.title;
+  showPage('p-quiz');
+  renderQ();
+}
+
+function renderQ(){
+  done=false;
+  var total=quiz.q.length, q=quiz.q[qi];
+  document.getElementById('qtag').textContent=quiz.tag+' · '+(qi+1)+'/'+total;
+  document.getElementById('qtext').innerHTML=q.q;
+  document.getElementById('qhint').textContent=q.h;
+  document.getElementById('progfill').style.width=((qi/total)*100)+'%';
+  document.getElementById('fb').className='fb';
+  document.getElementById('fb').textContent='';
+  var nb=document.getElementById('nextbtn');
+  nb.className='nextbtn';
+  nb.textContent=qi<total-1?'Next Question →':'See Results →';
+
+  var opts=shuffle([q.c].concat(q.w));
+  var grid=document.getElementById('ansgrid');
+  grid.innerHTML='';
+  for(var i=0;i<opts.length;i++){
+    var a=document.createElement('a');
+    a.href='#';
+    a.className='ans';
+    a.textContent=opts[i];
+    a.setAttribute('data-val',opts[i]);
+    a.setAttribute('data-correct',q.c);
+    grid.appendChild(a);
+  }
+}
+
+function pick(el){
+  if(done) return;
+  done=true;
+  var chosen=el.getAttribute('data-val');
+  var correct=el.getAttribute('data-correct');
+  var all=document.querySelectorAll('#ansgrid .ans');
+  for(var i=0;i<all.length;i++){
+    var v=all[i].getAttribute('data-val');
+    if(v===correct) all[i].className='ans correct';
+    else if(v===chosen) all[i].className='ans wrong';
+    else all[i].className='ans dead';
+  }
+  var fb=document.getElementById('fb');
+  if(chosen===correct){
+    score++;
+    fb.textContent=PRAISE[Math.floor(Math.random()*PRAISE.length)];
+    fb.className='fb ok';
+  } else {
+    fb.textContent='✗ Not quite! The answer is: '+correct;
+    fb.className='fb no';
+  }
+  document.getElementById('nextbtn').className='nextbtn show';
+}
+
+function nextQ(){
+  qi++;
+  if(qi>=quiz.q.length){
+    document.getElementById('done-icon').textContent=quiz.icon;
+    document.getElementById('done-title').textContent=quiz.title.replace(/^\S+ /,'')+' COMPLETE!';
+    document.getElementById('done-sub').textContent=quiz.sub;
+    document.getElementById('done-score').textContent='Score: '+score+' / '+quiz.q.length;
+    showPage('p-done');
+  } else {
+    renderQ();
+    window.scrollTo(0,0);
+  }
+}
+
+// Single delegated click handler on the whole document — most reliable cross-browser approach
+document.addEventListener('click', function(e){
+  e.preventDefault();
+  var t=e.target;
+
+  // Walk up to find a clickable ancestor
+  while(t && t!==document.body){
+    // Quiz tile
+    if(t.getAttribute('data-quiz')){startQuiz(t.getAttribute('data-quiz'));return;}
+    // Go-to page link
+    if(t.getAttribute('data-goto')){showPage(t.getAttribute('data-goto'));return;}
+    // Ref link from home
+    if(t.id==='goto-ref'||t.parentElement&&t.parentElement.id==='goto-ref'){showPage('p-ref');return;}
+    // Answer button
+    if(t.classList&&t.classList.contains('ans')){pick(t);return;}
+    // Next button
+    if(t.id==='nextbtn'||t.classList&&t.classList.contains('nextbtn')){nextQ();return;}
+    t=t.parentElement;
+  }
+});
+</script>
+</body>
+</html>
